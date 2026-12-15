@@ -1,42 +1,36 @@
 import { useState } from "react";
 import Head from "next/head";
 
-const INITIAL_FORM = {
-  ApplicantIncome: 65000,
-  CoapplicantIncome: 15000,
-  LoanAmount: 140,
-  Loan_Amount_Term: 360,
-  Credit_History: 1,
-  Education: "Graduate",
-  Property_Area: "Semiurban",
-  Self_Employed: "No",
+const EMPTY_FORM = {
+  ApplicantIncome: "",
+  CoapplicantIncome: "",
+  LoanAmount: "",
+  Credit_History: "",
+  Education: "",
+  Property_Area: "",
 };
 
 const SAMPLES = {
   strong: {
-    ApplicantIncome: 65000,
-    CoapplicantIncome: 15000,
-    LoanAmount: 140,
-    Loan_Amount_Term: 360,
-    Credit_History: 1,
+    ApplicantIncome: "65000",
+    CoapplicantIncome: "15000",
+    LoanAmount: "140000",
+    Credit_History: "1",
     Education: "Graduate",
     Property_Area: "Semiurban",
-    Self_Employed: "No",
   },
   risky: {
-    ApplicantIncome: 18000,
-    CoapplicantIncome: 0,
-    LoanAmount: 320,
-    Loan_Amount_Term: 360,
-    Credit_History: 0,
+    ApplicantIncome: "12000",
+    CoapplicantIncome: "0",
+    LoanAmount: "250000",
+    Credit_History: "0",
     Education: "Not Graduate",
     Property_Area: "Rural",
-    Self_Employed: "Yes",
   },
 };
 
 export default function Home() {
-  const [form, setForm] = useState(INITIAL_FORM);
+  const [form, setForm] = useState(EMPTY_FORM);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -50,33 +44,41 @@ export default function Home() {
     setResult(null);
   };
 
+  const handleClear = () => {
+    setForm(EMPTY_FORM);
+    setResult(null);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setResult(null);
 
-    const loanVal = Number(form.LoanAmount);
-    const incVal =
-      Number(form.ApplicantIncome || 0) + Number(form.CoapplicantIncome || 0);
+    const applicantIncome = Number(form.ApplicantIncome);
+    const coapplicantIncome =
+      form.CoapplicantIncome === "" ? 0 : Number(form.CoapplicantIncome);
+    const loanAmount = Number(form.LoanAmount);
 
-    if (!Number.isFinite(loanVal) || loanVal <= 0) {
-      setResult({
-        error: "Please enter a valid Loan Amount (in thousands).",
-      });
+    if (
+      form.ApplicantIncome === "" ||
+      form.LoanAmount === "" ||
+      form.Credit_History === "" ||
+      form.Education === "" ||
+      form.Property_Area === ""
+    ) {
+      setResult({ error: "Please fill in all required fields." });
       return;
     }
 
-    if (loanVal > 1000000) {
+    if (
+      !Number.isFinite(applicantIncome) ||
+      !Number.isFinite(coapplicantIncome) ||
+      !Number.isFinite(loanAmount) ||
+      applicantIncome < 0 ||
+      coapplicantIncome < 0 ||
+      loanAmount <= 0
+    ) {
       setResult({
-        error:
-          "Loan Amount is entered in thousands, so this value is too large. Please enter a realistic number.",
-      });
-      return;
-    }
-
-    if (incVal > 0 && loanVal * 1000 > incVal * 15) {
-      setResult({
-        error:
-          "Warning: Loan Amount (in thousands) is extremely high compared to total income.",
+        error: "Please enter valid numbers (Loan Amount must be greater than 0).",
       });
       return;
     }
@@ -86,8 +88,16 @@ export default function Home() {
       const res = await fetch("/api/predict", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ApplicantIncome: applicantIncome,
+          CoapplicantIncome: coapplicantIncome,
+          LoanAmount: loanAmount,
+          Credit_History: Number(form.Credit_History),
+          Education: form.Education,
+          Property_Area: form.Property_Area,
+        }),
       });
+
       const data = await res.json();
       if (!res.ok) {
         setResult({ error: data?.error || "Prediction request failed." });
@@ -143,7 +153,14 @@ export default function Home() {
                 className="preset-btn"
                 onClick={() => applySample("risky")}
               >
-                Sample: Low Credit / High Ratio
+                Sample: Low Credit / High Loan
+              </button>
+              <button
+                type="button"
+                className="preset-btn clear-btn"
+                onClick={handleClear}
+              >
+                Clear Form
               </button>
             </div>
           </header>
@@ -156,6 +173,8 @@ export default function Home() {
                 type="number"
                 name="ApplicantIncome"
                 min="0"
+                step="any"
+                placeholder="Enter applicant income"
                 value={form.ApplicantIncome}
                 onChange={handleChange}
                 required
@@ -169,19 +188,22 @@ export default function Home() {
                 type="number"
                 name="CoapplicantIncome"
                 min="0"
+                step="any"
+                placeholder="Enter coapplicant income (optional)"
                 value={form.CoapplicantIncome}
                 onChange={handleChange}
               />
             </div>
 
             <div className="field">
-              <label htmlFor="LoanAmount">Loan Amount (in thousands)</label>
+              <label htmlFor="LoanAmount">Loan Amount</label>
               <input
                 id="LoanAmount"
                 type="number"
                 name="LoanAmount"
                 min="1"
-                max="1000000"
+                step="any"
+                placeholder="Enter loan amount"
                 value={form.LoanAmount}
                 onChange={handleChange}
                 required
@@ -195,9 +217,11 @@ export default function Home() {
                 name="Credit_History"
                 value={form.Credit_History}
                 onChange={handleChange}
+                required
               >
-                <option value={1}>1 — Good Credit History</option>
-                <option value={0}>0 — Poor / No History</option>
+                <option value="">Select credit history</option>
+                <option value="1">1 — Good Credit History</option>
+                <option value="0">0 — Poor / No History</option>
               </select>
             </div>
 
@@ -208,7 +232,9 @@ export default function Home() {
                 name="Education"
                 value={form.Education}
                 onChange={handleChange}
+                required
               >
+                <option value="">Select education</option>
                 <option value="Graduate">Graduate</option>
                 <option value="Not Graduate">Not Graduate</option>
               </select>
@@ -221,7 +247,9 @@ export default function Home() {
                 name="Property_Area"
                 value={form.Property_Area}
                 onChange={handleChange}
+                required
               >
+                <option value="">Select property area</option>
                 <option value="Urban">Urban</option>
                 <option value="Semiurban">Semiurban</option>
                 <option value="Rural">Rural</option>
@@ -372,6 +400,17 @@ export default function Home() {
         .preset-btn:hover {
           background: #e1f1ec;
           border-color: #c2dad3;
+        }
+
+        .clear-btn {
+          background: #f7f4fb;
+          border-color: #e2dcef;
+          color: #564d7a;
+        }
+
+        .clear-btn:hover {
+          background: #ece8f8;
+          border-color: #d2cae9;
         }
 
         .form-grid {
