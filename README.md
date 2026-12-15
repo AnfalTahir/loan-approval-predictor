@@ -9,4 +9,4 @@ This project predicts whether a loan application will be **Approved** or **Rejec
 ## Inputs & Application Output
 - **Applicant Inputs:** Monthly applicant and coapplicant income, requested loan amount, credit history status, education level, and property area.
 - **Prediction Output:** Returns the loan decision (`Approved` or `Rejected`), predicted approval probability, and held-out test metrics (`Accuracy`, `F1-Score`, and `ROC-AUC`).
-#End
+  
