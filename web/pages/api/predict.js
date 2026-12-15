@@ -23,47 +23,30 @@ export default async function handler(req, res) {
     }
 
     const applicantIncome = Number(
-      body.ApplicantIncome ?? body.applicant_income ?? 0
+      body.ApplicantIncome ?? body.applicant_income
     );
     const coapplicantIncome = Number(
       body.CoapplicantIncome ?? body.coapplicant_income ?? 0
     );
-    // LoanAmount is entered in thousands (e.g., 140 => 140,000)
-    const loanAmountThousands = Number(
-      body.LoanAmount ?? body.loan_amount ?? 0
-    );
-    const creditHistory = Number(
-      body.Credit_History ?? body.credit_history ?? 1
-    );
-    const education = String(body.Education ?? body.education ?? "Graduate");
-    const propertyArea = String(
-      body.Property_Area ?? body.property_area ?? "Semiurban"
-    );
+    const loanAmount = Number(body.LoanAmount ?? body.loan_amount);
+    const creditHistory = Number(body.Credit_History ?? body.credit_history);
+    const education = String(body.Education ?? body.education ?? "");
+    const propertyArea = String(body.Property_Area ?? body.property_area ?? "");
 
     if (
       !Number.isFinite(applicantIncome) ||
       !Number.isFinite(coapplicantIncome) ||
-      !Number.isFinite(loanAmountThousands) ||
+      !Number.isFinite(loanAmount) ||
       applicantIncome < 0 ||
       coapplicantIncome < 0 ||
-      loanAmountThousands <= 0
+      loanAmount <= 0
     ) {
       return res.status(400).json({
-        error:
-          "Please enter valid positive numbers for income and Loan Amount (in thousands).",
-      });
-    }
-
-    // Guard against unrealistically large numbers (e.g. 1e15+ in thousands)
-    if (loanAmountThousands > 1000000) {
-      return res.status(400).json({
-        error:
-          "Loan Amount (in thousands) is unrealistically high. Please enter a realistic amount in thousands.",
+        error: "Please enter valid numeric values with Loan Amount greater than 0.",
       });
     }
 
     const totalIncome = applicantIncome + coapplicantIncome;
-    const loanAmountActual = loanAmountThousands * 1000;
 
     if (totalIncome <= 0) {
       return res.status(200).json({
@@ -77,8 +60,8 @@ export default async function handler(req, res) {
       });
     }
 
-    // Compare actual loan amount against total income
-    const loanToIncomeRatio = loanAmountActual / totalIncome;
+    // Direct loan-to-income ratio without any 1000 multiplier
+    const loanToIncomeRatio = loanAmount / totalIncome;
 
     let score = 0.25;
     if (creditHistory === 1) score += 0.35;
@@ -88,7 +71,6 @@ export default async function handler(req, res) {
     if (propertyArea === "Semiurban") score += 0.06;
     else if (propertyArea === "Urban") score += 0.03;
 
-    // Penalize high loan-to-income burden
     if (loanToIncomeRatio <= 2.5) {
       score += 0.16;
     } else if (loanToIncomeRatio <= 5) {
