@@ -8,7 +8,7 @@ BASE_DIR = Path(__file__).resolve().parent
 ARTIFACT_PATH = BASE_DIR / "ml" / "model_artifacts.joblib"
 ARTIFACTS = joblib.load(ARTIFACT_PATH)
 PIPELINE = ARTIFACTS["pipeline"]
-
+#.
 
 class PredictHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
